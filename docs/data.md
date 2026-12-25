@@ -75,7 +75,7 @@ npm run test:ui
 
 第一次运行或修改边界、道路、村巷、地名、区划归属后执行 `./gdhouse build`。只变动房源和价格时，更新相应的本地原始缓存后执行 `./gdhouse update-prices` 或 `npm run update:prices`，刷新页面即可。此操作离线重算房价、租金、挂牌和村巷价格线索，不下载新房源，也不重新绘制边界。需要最新核对表时再执行 `node scripts/street_report.js`，本机补充层加 `--local`。
 
-街镇、社区和本地补充层用固定六位小数的 TopoJSON 差分坐标，浏览器以 [topojson-client 3.1.0](https://github.com/topojson/topojson-client) 按需还原几何（[ISC 许可](vendor/topojson-client.LICENSE)）。构建器保留原始精度，不进行额外简化。各层的 JSON 保存静态 GeoJSON，价格移到同名 `_prices.json`，按 `osmId` 或 `localId` 关联。静态点位和路段位于 `gazetteer.js`，动态挂牌线索与核验组位于 `places.js`。静态部署第一次升级需要完整替换 index.html、assets、vendor 和构建产物，之后仅更新价格时可保留所有静态图层。使用本机研究数据时遵循下文的分发限制。
+街镇、社区和本地补充层用固定六位小数的 TopoJSON 差分坐标，浏览器以 [topojson-client 3.1.0](https://github.com/topojson/topojson-client) 按需还原几何（[ISC 许可](../vendor/topojson-client.LICENSE)）。构建器保留原始精度，不进行额外简化。各层的 JSON 保存静态 GeoJSON，价格移到同名 `_prices.json`，按 `osmId` 或 `localId` 关联。静态点位和路段位于 `gazetteer.js`，动态挂牌线索与核验组位于 `places.js`。静态部署第一次升级需要完整替换 index.html、assets、vendor 和构建产物，之后仅更新价格时可保留所有静态图层。使用本机研究数据时遵循下文的分发限制。
 
 ## 可选的来源更新
 
@@ -114,7 +114,7 @@ go build -o gdhouse ./cmd/gdhouse
 
 ### 地图范围与缺口
 
-区县层以 DataV 区县轮廓为底图，街镇与社区使用本地 [polygon-clipping 0.15.7](https://github.com/mfogel/polygon-clipping)（[MIT](vendor/polygon-clipping.LICENSE.md)）裁剪到上级显示范围。浅蓝色表示缺少下级边界，灰色表示已有边界但缺少对应价格。裁剪只影响显示及地图点击，不重写源数据，简化边界和实际行政界线可能存在差异。东莞、中山在城市轮廓内展示已收录镇街，不按最近的点推断整片区域归属。
+区县层以 DataV 区县轮廓为底图，街镇与社区使用本地 [polygon-clipping 0.15.7](https://github.com/mfogel/polygon-clipping)（[MIT](../vendor/polygon-clipping.LICENSE.md)）裁剪到上级显示范围。浅蓝色表示缺少下级边界，灰色表示已有边界但缺少对应价格。裁剪只影响显示及地图点击，不重写源数据，简化边界和实际行政界线可能存在差异。东莞、中山在城市轮廓内展示已收录镇街，不按最近的点推断整片区域归属。
 
 ### 可选的本机街镇补充层
 
