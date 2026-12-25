@@ -1,0 +1,42 @@
+node_modules/
+__pycache__/
+*.pyc
+*.tmp
+.DS_Store
+
+/data/verified.csv
+/data/.staging-*/
+/gdhouse
+/coverage.out
+
+/gdhouse.exe
+
+# Local research layers; exclude from public releases.
+/data/private/
+/data/local_streets.*
+/data/local_streets_prices.*
+/data/local-street-report.csv
+
+# Original third-party pages and fetch run metadata are local inputs.
+/data/raw/fang_rent_pw_html/
+/data/raw/*.log
+/data/raw/fang_rent_pw_*.json
+
+/.refresh-*/
+/refresh-report.json
+/.refresh.lock
+
+# Only publish reviewed snapshot files. Local source material stays offline.
+/data/raw/
+/assets/screenshot-*.png
+!/assets/screenshot-lane.png
+!/assets/screenshot-street.png
+!/assets/screenshot-subcommunities.png
+/dist/
+/.site-*/
+
+/data/fang.json
+/data/listings.json
+/data/prices.json
+/data/geo.json
+/data/rent.json

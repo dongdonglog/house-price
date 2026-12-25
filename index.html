@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>广东房价地图 · 房价与租金 · 点哪看哪</title>
+  <meta name="description" content="广东省 21 市房价与租金地图原型：省→市→区县/片区→商圈/街区下钻，支持点击地图任意位置查看售价与租金。">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f766e'/%3E%3Ctext x='32' y='44' font-size='32' text-anchor='middle' fill='white' font-family='sans-serif'%3E%E7%B2%A4%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="assets/styles.css?v=102">
+</head>
+<body>
+  <div class="page">
+    <header class="site-header">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">粤</div>
+        <div class="brand-text">
+          <h1>广东房价地图</h1>
+          <p>点哪看哪 · 房价与租金 · 21 市 / 区县 / 街道 / 商圈街区</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <select id="citySwitch" class="ghost-btn" aria-label="切换城市"><option value="">全省地图</option></select>
+        <span class="data-pill" id="monthPill">数据月份 —</span>
+        <button type="button" class="ghost-btn" id="placesBtn">村巷查价</button>
+        <button type="button" class="ghost-btn" id="aboutBtn">
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M11 7h2v2h-2V7zm0 4h2v6h-2v-6zm1-9a10 10 0 100 20 10 10 0 000-20zm0 18a8 8 0 110-16 8 8 0 010 16z"/></svg>
+          数据说明
+        </button>
+      </div>
+    </header>
+
+    <section class="stats-strip" aria-label="数据概览">
+      <div class="stat"><span class="stat-label">覆盖城市</span><strong id="statCities">—</strong></div>
+      <div class="stat"><span class="stat-label">区县/片区</span><strong id="statDistricts">—</strong></div>
+      <div class="stat"><span class="stat-label">街道/镇边界</span><strong id="statStreets">—</strong></div>
+      <div class="stat"><span class="stat-label">商圈/街区</span><strong id="statTowns">—</strong></div>
+      <div class="stat"><span class="stat-label">小区/楼盘</span><strong id="statCommunities">—</strong></div>
+      <div class="stat"><span class="stat-label">专属租金商圈</span><strong id="statPoints">—</strong></div>
+    </section>
+
+    <main class="workspace">
+      <section class="map-card" aria-label="广东房价地图">
+        <div class="map-toolbar">
+          <nav class="breadcrumb" id="breadcrumb" aria-label="地图层级"></nav>
+          <div class="search-box" id="searchBox">
+            <svg class="search-icon" viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path fill="currentColor" d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0016 9.5 6.5 6.5 0 109.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0A4.5 4.5 0 1114 9.5 4.5 4.5 0 019.5 14z"/></svg>
+            <input id="searchInput" type="search" placeholder="搜索城市、村、巷、小区" autocomplete="off" spellcheck="false" aria-label="搜索城市、村、巷、小区">
+            <button type="button" class="search-clear" id="searchClear" aria-label="清空搜索" hidden>×</button>
+            <div class="search-dropdown" id="searchDropdown" role="listbox" hidden></div>
+          </div>
+          <button type="button" class="reset-btn" id="resetViewBtn" title="重置地图缩放">复位</button>
+        </div>
+
+        <div id="map" class="map-canvas"></div>
+
+        <div class="map-tooltip" id="mapTooltip" hidden></div>
+
+        <div class="map-legend" id="mapLegend" aria-label="价格图例"></div>
+
+        <div class="map-hint" id="mapHint">点地图任意位置，查看所在区域房价与租金</div>
+      </section>
+
+      <aside class="side-panel">
+        <section class="summary-card" id="summaryCard"></section>
+        <section class="list-card">
+          <div class="list-tabs" id="listTabs"></div>
+          <div class="list-body" id="listBody"></div>
+        </section>
+      </aside>
+    </main>
+
+    <footer class="site-footer">
+      <span>价格：房天下查房价 + 中国房价行情（禧泰数据）· 租金：房天下租房/租金走势 + 中国房价行情租金 · 区县边界：阿里云 DataV.GeoAtlas · 街道/镇边界与街镇点位：OpenStreetMap（ODbL）<span id="localSource"></span></span>
+      <span>参考/挂牌均价与租金，非成交价 · 仅供学习研究</span>
+    </footer>
+  </div>
+
+  <div class="modal-overlay" id="aboutModal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="aboutTitle">
+      <button type="button" class="modal-close" id="aboutClose" aria-label="关闭">×</button>
+      <h2 id="aboutTitle">数据说明与使用边界</h2>
+      <div class="modal-body" id="aboutBody"></div>
+    </div>
+  </div>
+
+  <dialog id="places" aria-labelledby="placeTitle">
+    <header><h2 id="placeTitle">村巷查价</h2><button aria-label="关闭村巷查价" class="ghost-btn" id="placeClose">关闭</button></header>
+    <div class="place-fields"><input type="search" id="placeQuery" aria-label="查找村巷" placeholder="输入村名、巷名或小区"><select id="placeCity" aria-label="选择城市"></select></div>
+    <div id="placeTypes"></div><p id="placeHelp"></p>
+    <div id="placeRows"></div>
+  </dialog>
+  <script src="vendor/echarts.min.js"></script>
+  <script src="vendor/topojson-client-3.1.0.min.js"></script>
+  <script src="vendor/polygon-clipping-0.15.7.min.js"></script>
+  <script src="data/geo.js"></script>
+  <script src="data/prices.js"></script>
+  <script src="data/fang.js?v=094"></script>
+  <script src="data/rent.js"></script>
+  <script src="data/listings.js?v=104"></script>
+  <script src="data/streets.js?v=104"></script>
+  <script src="data/local_streets.js?v=104"></script>
+  <script src="data/subcommunities.js?v=100"></script>
+  <script src="data/gazetteer.js"></script>
+  <script src="data/streets_prices.js"></script>
+  <script src="data/subcommunities_prices.js"></script>
+  <script src="data/local_streets_prices.js"></script>
+  <script src="data/places.js?v=100"></script>
+  <script src="assets/map-layers.js"></script>
+  <script src="data/directory.js"></script>
+  <script src="assets/app.js?v=104"></script>
+  <script src="assets/places.js?v=102"></script>
+</body>
+</html>

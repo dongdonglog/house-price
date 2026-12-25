@@ -1,0 +1,38 @@
+name: Check
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+          cache: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: test -z "$(gofmt -l cmd internal)"
+      - run: go vet ./...
+      - run: go test -race -cover ./...
+      - run: go build -o /tmp/gdhouse ./cmd/gdhouse
+      - run: node scripts/site.js
+      - run: npm ci
+      - name: Browser regression
+        run: |
+          /tmp/gdhouse serve &
+          server=$!
+          trap 'kill "$server"' EXIT
+          curl -fsS --retry 10 --retry-connrefused http://127.0.0.1:8791/ >/dev/null
+          npm run test:cities
+          npm run test:districts
+          npm run test:layers
+          npm run test:street
+          npm run test:places
+          node scripts/test_review.js
+          node scripts/test_names.js
+          npm run test:mobile
+          npm run test:ui

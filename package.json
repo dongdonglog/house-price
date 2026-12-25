@@ -1,0 +1,43 @@
+{
+  "name": "gd-house-price",
+  "version": "0.9.0",
+  "private": true,
+  "description": "广东房价与租金地图，Go 离线构建、村巷定位和挂牌核验",
+  "scripts": {
+    "start": "node scripts/go.js run ./cmd/gdhouse serve",
+    "build": "node scripts/go.js run ./cmd/gdhouse build",
+    "update:prices": "node scripts/go.js run ./cmd/gdhouse update-prices",
+    "build:places": "node scripts/go.js run ./cmd/gdhouse places",
+    "build:listings": "node scripts/go.js run ./cmd/gdhouse build",
+    "build:osm-communities": "node scripts/go.js run ./cmd/gdhouse build",
+    "fetch:osm-communities": "node scripts/go.js run ./cmd/gdhouse fetch -source communities",
+    "scrape:rent": "node scripts/go.js run ./cmd/gdhouse fetch -source listings",
+    "scrape:communities": "node scripts/go.js run ./cmd/gdhouse fetch -source projects",
+    "check:accuracy": "node scripts/go.js run ./cmd/gdhouse accuracy",
+    "test": "node scripts/go.js test ./...",
+    "test:cities": "node scripts/test_cities.js",
+    "test:districts": "node scripts/test_districts.js",
+    "test:layers": "node scripts/test_map_layers.js",
+    "test:street": "node scripts/test_street.js",
+    "test:ui": "node scripts/test_ui.js",
+    "test:mobile": "node scripts/test_mobile.js",
+    "test:places": "node scripts/test_places.js"
+  },
+  "keywords": [
+    "community",
+    "creprice",
+    "echarts",
+    "fang",
+    "guangdong",
+    "housing",
+    "map",
+    "open-data",
+    "openstreetmap",
+    "playwright",
+    "rent"
+  ],
+  "type": "commonjs",
+  "devDependencies": {
+    "playwright-core": "^1.49.1"
+  }
+}
