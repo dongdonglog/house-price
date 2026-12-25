@@ -10,4 +10,4 @@
 
 ## 提交前
 
-运行 `gofmt -w cmd internal`、`go vet ./...`、`go test -race ./...` 和 `go run ./cmd/gdhouse build`。涉及地图时按 README 执行三组浏览器测试，检查桌面和窄屏截图。请勿提交私人 CSV、含敏感信息的构建产物或无关的截图变化。
+运行 `gofmt -w cmd internal`、`go vet ./...`、`go test -race ./...` 和 `node scripts/site.js`。涉及地图时按[开发指南](docs/data.md#开发与复现)执行浏览器测试，检查桌面和窄屏截图。请勿提交私人 CSV、含敏感信息的构建产物或无关的截图变化。

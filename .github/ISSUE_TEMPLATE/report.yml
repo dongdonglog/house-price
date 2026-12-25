@@ -1,0 +1,22 @@
+name: 地图、价格或操作问题
+description: 反馈地名归属、价格来源、缺失数据或页面故障
+body:
+  - type: dropdown
+    id: kind
+    attributes:
+      label: 问题类型
+      options: [地图或地名, 价格或租金, 搜索与交互, 其他]
+    validations:
+      required: true
+  - type: input
+    id: place
+    attributes:
+      label: 城市、区县和地名
+      placeholder: 深圳 · 宝安区 · 航城街道
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: 从哪里点进去，实际看到了什么，预期是什么？
+      description: 可以附上系统、浏览器、公开来源或打码后的截图。请勿填写电话、私人住址或精确门牌。
+    validations:
+      required: true
