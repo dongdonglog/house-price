@@ -6,14 +6,15 @@
   const query = $('placeQuery');
   const map = window.__gdMap;
   const { points, offers, verified, locations } = window.GD_PLACES;
+  const meters=(lng,lat,x,y)=>Math.hypot((lng-x)*111320*Math.cos((lat+y)*Math.PI/360),(lat-y)*111000);
   const lanes = locations.filter(x => x.line);
   const uniquePoints = map.extraPoints.concat(locations.filter(x => !x.line));
   let roadsReady;
   function loadRoads() {
     if (!roadsReady) roadsReady = new Promise(resolve => {
       const script = document.createElement('script');
-      script.src = 'data/roads.js';
-      script.onload = () => resolve(window.GD_ROADS);
+      script.src = window.atlas.code==='440000' ? 'data/roads.js' : 'data/regions/'+window.atlas.code+'_roads.js';
+      script.onload = () => resolve(window.GD_ROADS_NEAR || window.GD_ROADS || []);
       script.onerror = () => resolve([]);
       document.head.append(script);
     });
@@ -81,7 +82,7 @@
       if (x.line) {
         const projects = map.cityModels[x.city].fangCommunities.filter(p =>
           p.name === x.name && p.lng && p.lat && x.line.some(([lng, lat]) =>
-            Math.hypot((p.lng-lng)*102000, (p.lat-lat)*111000) <= 150));
+            meters(p.lng,p.lat,lng,lat) <= 150));
         for (const p of projects) element(left, 'small', '附近同名小区参考价 ' + money(p.price) + ' 元/㎡ · 仅供对照');
       }
     }
@@ -94,6 +95,10 @@
       if (x.feature) map.enterSubCommunity(x.city,x.feature);
       if (x.project) map.enterFangCommunity(x.city,x.project);
       if (x.xy) {
+        if (!scoped && x.district && map.findMergedDistrict(map.cityModels[x.city],x.district)?.isFeature) {
+          map.enterDistrictByName(x.city,x.district);
+          scoped=true;
+        }
         if (scoped) {
           map.state.selectedCommunity = null;
           map.render();
@@ -102,14 +107,13 @@
           map.state.visibleMarkers = [];
         }
         map.state.location = x;
+        $('map').classList.add('place-active');
+        map.chart.resize();
         if (scoped) {
           map.renderBreadcrumb();
           map.renderList();
         }
-        const roads = await loadRoads();
-        if (map.state.location !== x) return;
-        const background = roads.filter(line => line.some(([lon,lat]) =>
-          Math.abs(lon-x.xy[0])<0.024 && Math.abs(lat-x.xy[1])<0.024));
+        const roadsReady = loadRoads();
         const series = [{
           z:8, type:'scatter', coordinateSystem:'geo', silent:true, symbolSize:x.line?7:14,
           itemStyle:{color:'#9f3918',opacity:1}, data:[{name:x.name,value:x.xy}],
@@ -121,28 +125,37 @@
             data:nearby.map(r=>({coords:r.line,lineStyle:r===x?{color:'#d35417',width:5}:{color:'#476865',width:1.5}})),
             lineStyle:{opacity:1}});
         }
-        if (background.length) series.unshift({type:'lines', coordinateSystem:'geo', polyline:true,
-          silent:true, z:1, data:background.map(coords => ({coords})), lineStyle:{color:'#fff',width:3,opacity:1}});
-        let zoom = x.line ? 220 : 18;
-        if (scoped) {
+        const nearbyProjects = map.cityModels[x.city].fangCommunities
+          .filter(p=>p.lng && p.lat && p.price>0)
+          .map(p=>({p,d:meters(p.lng,p.lat,...x.xy)}))
+          .filter(r=>r.d<=2000).sort((a,b)=>a.d-b.d);
+        const projects=nearbyProjects.slice(0,16).map(r=>r.p);
+        map.state.locationProjects=projects;
+        if (projects.length) series.push({
+          type:'scatter',coordinateSystem:'geo',z:6,symbolSize:9,silent:true,
+          data:projects.map(p=>({name:p.name,value:[p.lng,p.lat]})),
+          itemStyle:{color:'#037b72',opacity:1,borderColor:'white',borderWidth:1.5},
+          label:{show:true,position:'bottom',color:'#036259',fontSize:11,
+            formatter:'{b}',textBorderColor:'#ffffff',textBorderWidth:3},
+          labelLayout:{hideOverlap:true}
+        });
+        let zoom;
+        {
           const pixel = p => map.chart.convertToPixel({geoIndex:0},p);
-          const span = x.line ? Math.max(0.003,...x.line.map(p=>Math.hypot(p[0]-x.xy[0],p[1]-x.xy[1])*2.6)) : 0.02;
+          const span = x.line ? Math.max(0.003,...x.line.map(p=>Math.hypot(p[0]-x.xy[0],p[1]-x.xy[1])*3.5)) : (nearbyProjects[0]?.d<=500?0.015:0.05);
           const size = Math.abs(pixel([x.xy[0]+span,x.xy[1]])[0]-pixel(x.xy)[0]);
-          zoom = Math.min(100,Math.max(1,map.state.view.zoom*Math.min(map.chart.getWidth(),map.chart.getHeight())/size));
+          zoom = Math.min(480,Math.max(1,map.state.view.zoom*Math.min(map.chart.getWidth(),map.chart.getHeight())/size));
         }
         map.chart.setOption({animation:false,geo:{center:x.xy,zoom,scaleLimit:{min:0.6,max:480},
           label:{show:false},regions:[],itemStyle:{areaColor:'#e6f1eb'}},series},{replaceMerge:['series']});
-        $('mapLegend').textContent = x.line ? '橙色 · 所选路段　青色 · 附近巷道' : '橙色 · 地名位置';
+        $('mapLegend').textContent = x.line ? '橙色 · 所选路段　青色 · 附近巷道' : '橙色 · 地名位置'+(projects.length?'　绿色 · 附近小区':'');
         $('mapHint').textContent = x.name+(x.line?' · OSM 巷道路段':' · OSM 地名点')+' · 复位可清除';
         const card = $('summaryCard');
         card.replaceChildren();
         element(card,'h2',x.name);
-        element(card,'p',[x.city,x.district,x.line?'巷道路段':'地名点'].filter(Boolean).join(' · '));
+        const town=x.kind==='town'||x.kind==='townhall';
+        element(card,'p',[x.city,x.district,x.line?'巷道路段':town?(x.kind==='townhall'?'街镇政务驻地':'街镇定位点'):'地名点'].filter(Boolean).join(' · '));
         element(card,'p','仅用于定位，暂无与此地理要素直接关联的核验行情。');
-        const nearbyProjects = map.cityModels[x.city].fangCommunities
-          .filter(p=>p.lng && p.lat && p.price>0)
-          .map(p=>({p,d:Math.hypot((p.lng-x.xy[0])*102000,(p.lat-x.xy[1])*111000)}))
-          .filter(r=>r.d<=2000).sort((a,b)=>a.d-b.d);
         const radius = nearbyProjects[0]?.d <= 500 ? 500 : 2000;
         const related = nearbyProjects.filter(r=>r.d<=radius).slice(0,4);
         if (related.length) {
@@ -169,16 +182,26 @@
           }
         }
         if (scoped) {
-          const up = element(card,'button','返回'+map.state.selectedStreet.properties.name+'地图');
+          const up = element(card,'button','返回'+(map.state.selectedStreet?.properties.name || map.state.district.name)+'地图');
           up.className='street-drill';
           up.dataset.returnStreet='1';
           up.onclick=()=>{ map.render(); $('map').scrollIntoView({block:'nearest'}); };
         }
         const back = element(card,'button','查看相关样本');
         back.className='ghost-btn';
-        back.onclick=()=>window.openPlaces(x.name,x.city,x);
+        back.onclick=()=>window.openPlaces(x.name,x.city,town?null:x);
+        if (town) back.textContent='查找同名村巷';
         $('map').scrollIntoView({block:'nearest'});
         map.revealPrice();
+        const roads=await roadsReady;
+        if(map.state.location!==x) return;
+        const background=typeof roads==='function' ? roads(x.xy) : roads.filter(line=>line.some(([lon,lat])=>
+          Math.abs(lon-x.xy[0])<0.024 && Math.abs(lat-x.xy[1])<0.024));
+        if (background.length) {
+          series.push({type:'lines',coordinateSystem:'geo',polyline:true,silent:true,progressive:0,progressiveThreshold:100000,z:1,
+            data:background.map(coords=>({coords})),lineStyle:{color:'#fff',width:2.5,opacity:1}});
+          map.chart.setOption({series},{replaceMerge:['series']});
+        }
       }
   }
   window.locatePlace = locatePlace;
@@ -195,9 +218,10 @@
     } else if (auto && !matches[active]?.length) active = Math.max(0,matches.findIndex(a => a.length));
     $('placeTypes').replaceChildren();
     categories.forEach(([label],i) => {
+      if (!categories[i][1].length && i!==active) return;
       const btn = element($('placeTypes'),'button',label+' '+matches[i].length);
       btn.setAttribute('aria-pressed',String(i===active));
-      btn.onclick = () => { active=i; render(); $('placeTypes').children[i].focus(); };
+      btn.onclick = () => { active=i; render(); $('placeTypes').querySelector("[aria-pressed=true]")?.focus(); };
     });
     $('placeHelp').textContent = categories[active][2];
     $('placeRows').replaceChildren();
@@ -222,10 +246,12 @@
     city.value = short;
     active = selected ? categories.findIndex(([,rows]) => rows.includes(selected) || (selected.xy && !selected.line && rows===uniquePoints)) : (verified.length ? 0 : 1);
     if (short && !name && !selected) active = categories.findIndex(([label]) => label === '巷道路段');
+    if (active<0) active=0;
     render(!selected);
     dialog.showModal();
     query.focus();
   };
+  if (map.state.initialPoint) locatePlace(map.state.initialPoint,true);
   $('placesBtn').onclick = () => window.openPlaces('',map.state.city || '');
   $('placeClose').onclick = () => dialog.close();
   query.oninput = () => render(true);

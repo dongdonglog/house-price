@@ -1,0 +1,1 @@
+window.GD_OVERRIDES = [];
