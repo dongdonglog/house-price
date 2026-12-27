@@ -3,12 +3,16 @@ const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
 process.chdir(path.resolve(__dirname,'..'));
-const html = fs.readFileSync('index.html','utf8').replace(/^.*src="data\/local_streets.*\n/gm,'');
+const html = fs.readFileSync('index.html','utf8').replace('<html lang="zh-CN">','<html lang="zh-CN" data-public>');
 global.window = {};
 require('../data/places.js');
 assert.equal(window.GD_PLACES.verified.length,0,'Private verified records must be removed before publication');
 const files = [
-  'LICENSE','licenses/AreaCity.LICENSE','assets/styles.css','assets/app.js','assets/places.js','assets/map-layers.js',
+  'assets/atlas.css','assets/atlas.js','assets/skylines.png','vendor/lucide.js','vendor/lucide.LICENSE',
+  ...['110000','310000','320000','330000','350000','430100','510000'].flatMap(code=>[
+    'data/regions/'+code+'.js','data/regions/'+code+'_streets.js','data/regions/'+code+'_roads.js','data/markets/'+code+'.js'
+  ]),
+  'data/catalog.js','data/overrides.js','LICENSE','licenses/AreaCity.LICENSE','assets/styles.css','assets/app.js','assets/places.js','assets/map-layers.js',
   ...['directory','geo','prices','fang','rent','listings','streets','subcommunities','gazetteer','streets_prices','subcommunities_prices','places','roads'].map(n=>'data/'+n+'.js'),
   ...['echarts.min.js','echarts.LICENSE','echarts.NOTICE','polygon-clipping-0.15.7.min.js','polygon-clipping.LICENSE.md','topojson-client-3.1.0.min.js','topojson-client.LICENSE'].map(n=>'vendor/'+n)
 ];

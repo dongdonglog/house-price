@@ -24,6 +24,9 @@ jobs:
       - run: go build -o /tmp/gdhouse ./cmd/gdhouse
       - run: node scripts/site.js
       - run: npm ci
+      - run: npm run check:regions
+      - name: Check spatial aggregates are in sync
+        run: node scripts/regions_prices.js && git diff --exit-code --stat -- data/regions
       - name: Browser regression
         run: |
           /tmp/gdhouse serve &
@@ -31,6 +34,7 @@ jobs:
           trap 'kill "$server"' EXIT
           curl -fsS --retry 10 --retry-connrefused http://127.0.0.1:8791/ >/dev/null
           npm run test:cities
+          npm run test:regions
           npm run test:districts
           npm run test:layers
           npm run test:street

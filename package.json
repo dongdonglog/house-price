@@ -1,8 +1,8 @@
 {
-  "name": "gd-house-price",
-  "version": "0.9.0",
+  "name": "house-price",
+  "version": "1.0.0",
   "private": true,
-  "description": "广东房价与租金地图，Go 离线构建、村巷定位和挂牌核验",
+  "description": "房价地图 · 八地区房价与租金快照、村巷定位和挂牌核验",
   "scripts": {
     "start": "node scripts/go.js run ./cmd/gdhouse serve",
     "build": "node scripts/go.js run ./cmd/gdhouse build",
@@ -21,7 +21,11 @@
     "test:street": "node scripts/test_street.js",
     "test:ui": "node scripts/test_ui.js",
     "test:mobile": "node scripts/test_mobile.js",
-    "test:places": "node scripts/test_places.js"
+    "test:places": "node scripts/test_places.js",
+    "build:site": "node scripts/site.js",
+    "check:regions": "node scripts/catalog.js --check && node scripts/markets/verify.js && node scripts/regions_test.js",
+    "test:regions": "node scripts/test_regions.js",
+    "test:admin": "bash admin/manage.sh test-site"
   },
   "keywords": [
     "community",
@@ -34,10 +38,17 @@
     "open-data",
     "openstreetmap",
     "playwright",
-    "rent"
+    "rent",
+    "pocketbase",
+    "real-estate"
   ],
   "type": "commonjs",
   "devDependencies": {
     "playwright-core": "^1.49.1"
-  }
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/dongdonglog/house-price.git"
+  },
+  "homepage": "https://dongdonglog.github.io/house-price/"
 }

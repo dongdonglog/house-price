@@ -80,6 +80,12 @@ func run(ctx context.Context, args []string) error {
 // Only serve browser assets. Never expose raw pages or private CSV imports.
 func public() http.Handler {
 	mux := http.NewServeMux()
+	for _, code := range []string{"110000", "310000", "330000", "350000", "430100", "320000", "510000"} {
+		for _, file := range []string{"regions/" + code, "regions/" + code + "_streets", "regions/" + code + "_roads", "markets/" + code} {
+			filePath := "data/" + file + ".js"
+			mux.HandleFunc("GET /"+filePath, func(w http.ResponseWriter, r *http.Request) { http.ServeFile(w, r, filePath) })
+		}
+	}
 	for _, layer := range []string{"local_streets", "local_streets_prices"} {
 		name := "data/" + layer + ".js"
 		mux.HandleFunc("GET /"+name, func(w http.ResponseWriter, r *http.Request) {
