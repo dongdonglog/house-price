@@ -102,7 +102,7 @@ const BASE = process.env.BASE_URL || 'http://127.0.0.1:8791';
   expect(s.summary.includes('街道内小区/楼盘') && s.summary.includes('街道内租赁挂牌'), 'street summary drills into communities + listings beneath the street');
   expect(s.crumbs.includes(s.street || '@@'), 'breadcrumb includes selected street');
   await page.waitForTimeout(400);
-  await page.screenshot({ path: 'assets/screenshot-street.png', fullPage: true });
+  await page.screenshot({ path: 'assets/screenshot-run-street.png', fullPage: true });
 
   // hover same position -> tooltip for the street (with rent)
   await hoverGeo(113.335, 23.136);
@@ -334,7 +334,7 @@ const BASE = process.env.BASE_URL || 'http://127.0.0.1:8791';
   s = await state();
   expect(s.city === '深圳' && s.district === '福田区' && s.tab === 'subCommunities' && s.geoMode === 'subCommunity', 'community/village boundary tab shows polygon map');
   expect((await page.locator('.list-row').count()) === 77, 'Futian community/village list has 77 rows');
-  await page.screenshot({ path: 'assets/screenshot-subcommunities.png', fullPage: true });
+  await page.screenshot({ path: 'assets/screenshot-run-subcommunities.png', fullPage: true });
   await page.locator('.list-row').first().click();
   await page.waitForTimeout(1200);
   s = await state();

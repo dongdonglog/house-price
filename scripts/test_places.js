@@ -55,7 +55,7 @@ const {chromium} = require('playwright-core');
       await rows.getByText("地图定位").first().click();
       await page.waitForFunction(()=>document.querySelector("#mapHint").textContent.includes("九兜巷"));
       assert.ok(await page.evaluate(()=>window.__gdMap.chart.getOption().series.some(s=>s.type==="lines" && s.data.length)));
-      if(width===1360)await page.screenshot({path:"assets/screenshot-lane.png"});
+      if(width===1360)await page.screenshot({path:"assets/screenshot-run-lane.png"});
       await page.route('**/data/places.js*', async route => {
         const response = await route.fetch();
         const records = [1000,1100,1200,1400,2200].map(price => ({price,area:50,date:'2026-12-01'}));

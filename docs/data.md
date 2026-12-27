@@ -1,6 +1,6 @@
-# 数据与开发指南
+# 广东数据与开发指南
 
-[返回项目首页](../README.md)
+[返回项目首页](../README.md) · [七地区地图](regions.md) · [七地区行情](markets.md) · [本机后台](admin.md)
 
 ## 价格从哪里来
 
@@ -139,3 +139,7 @@ go build -o gdhouse ./cmd/gdhouse
 街镇匹配保留 OSM 原名，同时支持名录写法。别名逐条限定 relation ID、原名、城市、区县和名录代码，见 internal/housing/directory.go。名录匹配不改变边界形状。核对表的街镇列沿用地图原名，可按名录代码关联。
 
 无小区名称的房源只有在同城手机版链接编号、区县、出租方式、租金和面积均匹配时才补充标题中的地点线索。placeHint 仅供搜索，不参与价格关联和坐标推断。运行 node scripts/test_names.js 检查别名和地点搜索。
+
+## 广东界面示例
+
+[广州九兜巷定位](../assets/screenshot-lane.png) · [天河区街镇](../assets/screenshot-street.png) · [深圳福田区社区边界](../assets/screenshot-subcommunities.png)

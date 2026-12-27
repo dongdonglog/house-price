@@ -1,45 +1,50 @@
-# 广东房价地图
+# 房价地图
 
-在地图上点选广东 21 市的区县、街镇和小区，查看每平方米参考售价与整租挂牌。也可以直接搜村名或巷名，对照附近小区的报价与距离。
+在一张地图上比较房价和租金。选城市、点区县，再看街镇、小区和村巷。电脑和手机都可以用，无需注册或地图密钥。
 
-**[打开地图 ↗](https://dongdonglog.github.io/house-price/)**　·　[深圳航城街道](https://dongdonglog.github.io/house-price/?street=440306009)　·　[数据与计算方法](docs/data.md)　·　[反馈问题](https://github.com/dongdonglog/house-price/issues/new/choose)
+**[打开地图 ↗](https://dongdonglog.github.io/house-price/)**　·　[各地区覆盖情况](docs/markets.md)　·　[地图数据说明](docs/regions.md)　·　[本机管理后台](docs/admin.md)　·　[反馈问题](https://github.com/dongdonglog/house-price/issues/new/choose)
 
 [![自动检查](https://github.com/dongdonglog/house-price/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/dongdonglog/house-price/actions/workflows/check.yml)
 [![代码许可 MIT](https://img.shields.io/badge/code-MIT-087869)](LICENSE)
 [![Go 1.23+](https://img.shields.io/badge/Go-1.23%2B-007d9c)](go.mod)
 
-[![广东省房价与租金地图，左侧点选城市，右侧查看价格和租金](docs/map.png)](https://dongdonglog.github.io/house-price/)
+[![广东房价地图与城市房价、月租单价排行](docs/map.png)](https://dongdonglog.github.io/house-price/)
 
-## 试试这三个地方
+## 选一个地区
 
-| 地点 | 操作 | 可以看到什么 |
-| --- | --- | --- |
-| 深圳 · 航城街道 | [进入街道地图](https://dongdonglog.github.io/house-price/?street=440306009)，点底部图例 | 在同一张图里切换小区、村落和巷道 |
-| 广州 · 九兜巷 | 搜索 `广州 九兜巷`，选择巷道 | 高亮路段，查看附近小区的报价与距离 |
-| 阳江 · 江城区 | [打开区县](https://dongdonglog.github.io/house-price/?district=441702)，选择街镇 | 区分已收录的地图边界和仅有名录的街镇 |
+[广东](https://dongdonglog.github.io/house-price/?region=440000)　·　[北京](https://dongdonglog.github.io/house-price/?region=110000)　·　[上海](https://dongdonglog.github.io/house-price/?region=310000)　·　[浙江](https://dongdonglog.github.io/house-price/?region=330000)　·　[福建](https://dongdonglog.github.io/house-price/?region=350000)　·　[长沙](https://dongdonglog.github.io/house-price/?region=430100)　·　[江苏](https://dongdonglog.github.io/house-price/?region=320000)　·　[四川](https://dongdonglog.github.io/house-price/?region=510000)
+
+**78 个市州 · 70,500 个小区点位 · 16,115 条整租挂牌 · 4,488 个街镇边界**
+
+| 想查什么 | 可以这样试 |
+| --- | --- |
+| 同一省的租金差多少 | 打开[四川租金地图](https://dongdonglog.github.io/house-price/?region=510000&metric=rent)，点排行表头切换指标或排序 |
+| 一个街道有哪些小区和村落 | 打开[深圳航城街道](https://dongdonglog.github.io/house-price/?street=440306009)，点图例切换小区、村落和巷道 |
+| 胡同附近的小区多少钱 | 进入[北京](https://dongdonglog.github.io/house-price/?region=110000)，搜索“兵部洼胡同”，点附近小区查看详情 |
+| 只有街镇名，找不到边界 | 打开[丽水莲都区](https://dongdonglog.github.io/house-price/?district=331102)，点[紫金街道](https://dongdonglog.github.io/house-price/?street=331102001)定位，或直接选择村落 |
+
+城市和行政区县可跨地区搜索。查小区、街道和村巷时，先选所在地区。北京、上海、长沙从区县开始，长沙仅覆盖长沙市。
 
 <details>
-<summary>查看巷道定位、街镇与社区截图</summary>
+<summary>查看租金地图、街道下钻和胡同定位截图</summary>
 
-![九兜巷与附近小区](assets/screenshot-lane.png)
-
-| 街镇下钻 | 社区边界 |
-| --- | --- |
-| ![广州天河](assets/screenshot-street.png) | ![深圳福田](assets/screenshot-subcommunities.png) |
+![四川租金地图和城市排行](docs/rent.png)
+![深圳航城街道的小区、村落和巷道](docs/projects.png)
+![北京兵部洼胡同路段与周边小区](docs/hutong.png)
 
 </details>
 
 ## 怎么读价格
 
-**2026 年 12 月公开快照** · 17,035 个小区点位 · 5,137 条整租挂牌 · 853 个街镇边界 · 539 个社区或村边界。价格榜单对应 2026 年 11 月，网站不会实时同步挂牌。
+**2026 年 12 月公开快照**。月度榜单以 2026 年 11 月为主。售价单位为元/㎡，租金单价为元/月/㎡。单套房源的挂牌月租以元/月显示。公开报价可能过期或重复，请勿据此推断实际成交价。
 
-- **看来源**　小区样本不足时，卡片会标明商圈或区县参考。单条整租挂牌仅展示原房源，不按面积外推。
-- **看距离**　村巷卡片会列出附近小区。附近楼盘的单价不能当作村内自建房或整条巷子的行情。
-- **看覆盖**　各地数据密度不同。可查看[逐街镇覆盖表](data/street-report.csv)，空值表示缺少样本。所有价格仅作参考，实际成交价可能不同。
+- **看样本**　地图和排行保留缺价区域。详情中的全市参考、区县参考和历史月份会单独标出。仅一套整租样本时不按其他面积推算月租。
+- **看范围**　街镇和社区按同区样本点与非官方边界近似匹配。缺边界时使用有依据的地名点或名录。村巷附近楼盘的价格不能代表整条巷子或村内自建房。
+- **看覆盖**　广东以外的七个地区共 493 个区县，436 个有本地售价，407 个有租金或整租挂牌，399 个两者兼有。其中 16 个区县的售价为历史样本，28 个区县只有一条整租挂牌。详见[分地区行情表](docs/markets.md)、[街镇和村巷覆盖表](docs/regions.md)与[广东数据指南](docs/data.md)。
 
 ## 本地运行
 
-下载仓库后可直接用浏览器打开 `index.html`。也可使用 Go 1.23 或更高版本启动本地服务，无需配置地图密钥。
+可以下载后打开 `index.html`，也可以用 Go 1.23 或更高版本启动本地服务。
 
 ```sh
 git clone https://github.com/dongdonglog/house-price.git
@@ -47,11 +52,31 @@ cd house-price
 go run ./cmd/gdhouse serve
 ```
 
-打开 [localhost:8791](http://127.0.0.1:8791/)。需要静态部署时，用 Node.js 22 运行 `node scripts/site.js`，将生成的 `dist/` 目录发布到静态托管服务。
+打开 [localhost:8791](http://127.0.0.1:8791/)。页面仅加载当前地区的数据，查村巷时才加载背景道路。用 Node.js 22 运行 `npm run build:site` 可生成独立的 `dist/` 目录，适合 GitHub Pages 等静态托管服务。
+
+### 可选的价格管理后台
+
+Linux 和 macOS 用户可在另一个终端启动 [PocketBase](https://github.com/pocketbase/pocketbase) 管理界面。
+
+```sh
+admin/manage.sh start
+```
+
+按终端提示获取首次登录信息。后台支持省、市、区县和市场片区的价格修正、审核、撤回与审计。仅绑定本机回环地址，公开网页不访问数据库。修正通过后需导出并重新发布静态快照，详见[管理指南](docs/admin.md)。
 
 ## 开发与贡献
 
-- [开发指南](docs/data.md#开发与复现) 包含 Go 构建、浏览器测试和按月更新说明。公开仓库不附带原始采集缓存、本机研究图层或私人导入记录。
-- [贡献指南](CONTRIBUTING.md) 说明如何报告边界错误、补充样本和提交代码。请勿公开电话、精确门牌或未脱敏的房源信息。
+| 命令 | 用途 |
+| --- | --- |
+| `go test -race ./...` | 检查 Go 服务和广东数据处理 |
+| `npm run check:regions` | 离线校验地名索引、区域归属、统计口径和道路 |
+| `npm ci && npm run test:regions` | 在本机服务启动后用 Chrome 验证八地区交互及新增区县，支持设置 `CHROME_BIN` 和 `BASE_URL` |
+| `npm run test:admin` | 用临时数据库测试登录、审批、导出和撤回 |
 
-源代码采用 [MIT 许可](LICENSE)。行政区轮廓来自 DataV.GeoAtlas，街镇和地名数据来自 [© OpenStreetMap 贡献者](https://www.openstreetmap.org/copyright)（ODbL）。价格来源包括房天下和中国房价行情。第三方数据与组件适用各自许可，详见[来源与许可](docs/data.md#贡献与许可)。
+数据更新按[广东](docs/data.md#开发与复现)、[七地区行情](docs/markets.md#更新快照)和[地理图层](docs/regions.md)分别进行。欢迎[提交修正](CONTRIBUTING.md)。请勿提交私人住址、电话、登录凭据或未经脱敏的原始页面。
+
+## 来源与许可
+
+项目代码使用 [MIT 许可](LICENSE)。地图使用 [Apache ECharts](https://github.com/apache/echarts)，界面图标取自 [Lucide](https://github.com/lucide-icons/lucide)（[许可](vendor/lucide.LICENSE)），地区概览使用 AI 生成的城市插画。
+
+行政区轮廓来自 [DataV.GeoAtlas](https://help.aliyun.com/zh/datav/datav-7-0/user-guide/datav-geoatlas-widgets/)，仅供学习交流。街镇、社区、地名和道路数据来自 [© OpenStreetMap 贡献者](https://www.openstreetmap.org/copyright)（ODbL），区划名录使用 [AreaCity](https://github.com/xiangyuecn/AreaCity-JsSpider-StatsGov)。行情来源包括房天下、中国房价行情、聚汇和安居客。第三方组件与数据适用各自许可和使用条件，见[广东来源与许可](docs/data.md#贡献与许可)、[地图来源](docs/regions.md#数据来源和使用范围)和[行情来源](docs/markets.md#口径与来源)。
