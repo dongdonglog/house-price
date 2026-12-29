@@ -6,6 +6,7 @@ const {layerPath}=require('./paths');
 const vm=require('node:vm');
 const catalog=require('./catalog');
 const {acquire,work,read}=require('./cache');
+const {monthlyQuotes}=require('./directory');
 const {fetchPrices}=require('./creprice');
 const month=process.env.MONTH||'2026-11';
 const prior=Array.from({length:5},(_,i)=>{
@@ -45,23 +46,19 @@ async function previousQuotes(jobs){
 }
 async function previousLocal(jobs){
   const queue=[];
+  const cities=read('gotohui/index')?.data||[];
   for(const j of jobs.filter(row=>row.type==='sale'))for(const name of j.names){
     const key=['gotohui',month,j.c.adcode,name].join('/');
     const item=read(key);
-    if(item&&!item.data.length)queue.push({key,url:item.url,name,city:j.c.city});
+    const parent=cities.find(x=>x.name===j.c.city)?.id;
+    if(parent&&item&&!item.data.length)queue.push({key,url:item.url,name,city:j.c.city,parent});
   }
-  await work(queue,async ({key,url,name,city})=>{
-    await acquire('history/'+key,url,s=>{
-      if(!(s.includes('<title>'+name+'房价查询')||s.includes('<title>'+city+name+'房价查询'))||!s.includes('二手房均价'))throw Error('Unexpected district');
-      const match=[...s.matchAll(/class="text-center year-column">(\d{4}-\d\d)<\/td>\s*<td class="text-center">([\d,]+)<\/td>/g)].find(row=>prior.includes(row[1]));
-      if(!match)return [];
-      const price=Number(match[2].replaceAll(',',''));
-      return price>0?[{name,price,source:'gotohui',month:match[1],historical:true,sourceUrl:url}]:[];
-    },1500);
+  await work(queue,async d=>{
+    await acquire('history/'+d.key,d.url,s=>monthlyQuotes(s,d,prior,d.url),1500);
   },1);
 }
 if(require.main===module){
   const jobs=getGaps();
-  Promise.all([previousQuotes(jobs),previousLocal(jobs)]).catch(e=>{console.error(e);process.exitCode=1});
+  Promise.all([process.argv.includes('--local-only')?null:previousQuotes(jobs),previousLocal(jobs)]).catch(e=>{console.error(e);process.exitCode=1});
 }
-module.exports={prior,quarter,getGaps};
+module.exports={prior,quarter,getGaps,previousLocal};

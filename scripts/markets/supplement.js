@@ -1,5 +1,5 @@
 // Secondary market fallback for verified administrative names only.
-// Region IDs are obtained by following visible links from the province list.
+const {additional,monthlyQuotes}=require('./directory');
 const fs=require('node:fs');
 const vm=require('node:vm');
 const {layerPath}=require('./paths');
@@ -30,17 +30,14 @@ async function main(){
         if(!s.includes('<title>'+c.city+'房价查询'))throw Error('Wrong city');
         return links(s).filter(x=>x.sub);
       },1000);
-      for(const d of children.filter(x=>missing.includes(x.name)))districts.push({...d,city:c.city,adcode:c.adcode});
+      const extra=await additional(c.city,p.id,missing.filter(name=>!children.some(d=>d.name===name)));
+      for(const d of [...children,...extra].filter(x=>missing.includes(x.name)))
+        districts.push({...d,city:c.city,parent:p.id,adcode:c.adcode});
     }
   }
   await work(districts,async d=>{
-    const rows=await acquire(['gotohui',month,d.adcode,d.name].join('/'),origin+d.id,s=>{
-      if(!(s.includes('<title>'+d.name+'房价查询')||s.includes('<title>'+d.city+d.name+'房价查询'))||!s.includes('二手房均价')) throw Error('Unexpected district');
-      const row=[...s.matchAll(/class="text-center year-column">(\d{4}-\d\d)<\/td>\s*<td class="text-center">([\d,]+)<\/td>/g)].find(x=>x[1]===month);
-      const price=Number(row?.[2].replaceAll(',',''));
-      if(!(price>0))return [];
-      return [{name:d.name,price,source:'gotohui',month,sourceUrl:origin+d.id}];
-    },1000);
+    const rows=await acquire(['gotohui',month,d.adcode,d.name].join('/'),origin+d.id,
+      s=>monthlyQuotes(s,d,month,origin+d.id),1000);
     console.log(d.city,d.name,rows[0]?.price||'--');
   },2);
 }

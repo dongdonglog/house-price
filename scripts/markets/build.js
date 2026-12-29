@@ -167,7 +167,34 @@ function build(c,features){
       else if(row&&!listings)cp.districtsByName[name]={...row,historical:true};
     }
   }
+  addMissingRent(c,features,cp,fang,rows);
   return {pc,cp,fang,rows};
+}
+// District-only imports must not affect the citywide median.
+function addMissingRent(c,features,cp,fang,rows){
+  const rec=read('district-list/'+c.code);
+  if(!rec)return;
+  const asOf=dateOf(rec.at);
+  if(asOf.slice(0,7)<month||Date.parse(rec.at)>Date.now())throw Error('Invalid rental capture date');
+  const seen=new Set(rows.map(r=>r.url));
+  const added=[];
+  const rent=fang.rent;
+  for(const r of rec.data){
+    const district=districtFor(r.district,features,c.city);
+    if(!district||seen.has(r.url)||cp.districtsByName[district])continue;
+    const d=fang.districts.find(x=>x.geoName===district);
+    if(rent.districtByName[district]||rent.districtByCode[d?.code])continue;
+    seen.add(r.url);
+    added.push({...r,district,asOf,districtDetail:true});
+  }
+  if(!added.length)return;
+  rows.push(...added);
+  rent.rawListings+=added.length;
+  rent.filteredListings=rows.length;
+  Object.assign(rent.districtByName,aggregate(added,'district'));
+  Object.assign(rent.communityByKey,aggregate(added,'communityKey'));
+  fang.listingFetchedAt=[fang.listingFetchedAt,rec.at].filter(Boolean).sort().at(-1);
+  fang.listingSource=[...new Set(rows.map(r=>r.source||'房天下'))].join('、');
 }
 function regional(region){
   const context={window:{}};
@@ -202,10 +229,13 @@ function regional(region){
   const script=Object.entries(out).map(([k,v])=>'window.'+k+' = '+JSON.stringify(v)+';\n').join('');
   return {script,counts:{...counts,date:dateOf(stamp)}};
 }
-const results=regions.map(regional);
-fs.mkdirSync(output,{recursive:true});
-for(const {script,counts} of results){
-  const file=layerPath('markets',counts.region);
-  fs.writeFileSync(file+'.tmp',script); fs.renameSync(file+'.tmp',file);
+module.exports={addMissingRent};
+if(require.main===module){
+  const results=regions.map(regional);
+  fs.mkdirSync(output,{recursive:true});
+  for(const {script,counts} of results){
+    const file=layerPath('markets',counts.region);
+    fs.writeFileSync(file+'.tmp',script); fs.renameSync(file+'.tmp',file);
+  }
+  console.table(results.map(x=>x.counts));
 }
-console.table(results.map(x=>x.counts));

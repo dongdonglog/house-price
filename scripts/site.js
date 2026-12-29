@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
 process.chdir(path.resolve(__dirname,'..'));
-const html = fs.readFileSync('index.html','utf8').replace('<html lang="zh-CN">','<html lang="zh-CN" data-public>');
+const {createHash}=require('node:crypto');
 global.window = {};
 require('../data/places.js');
 assert.equal(window.GD_PLACES.verified.length,0,'Private verified records must be removed before publication');
@@ -16,6 +16,14 @@ const files = [
   ...['directory','geo','prices','fang','rent','listings','streets','subcommunities','gazetteer','streets_prices','subcommunities_prices','places','roads'].map(n=>'data/'+n+'.js'),
   ...['echarts.min.js','echarts.LICENSE','echarts.NOTICE','polygon-clipping-0.15.7.min.js','polygon-clipping.LICENSE.md','topojson-client-3.1.0.min.js','topojson-client.LICENSE'].map(n=>'vendor/'+n)
 ];
+// Pin each lazy-loaded data file to its contents. A new rent snapshot
+// should not invalidate the much larger, unchanged boundary layers.
+const digest=file=>createHash('sha256').update(fs.readFileSync(file)).digest('hex').slice(0,12);
+const versions=Object.fromEntries(files.filter(f=>f.startsWith('data/')&&f.endsWith('.js'))
+  .map(f=>[f.slice(0,-3),digest(f)]));
+const html=fs.readFileSync('index.html','utf8')
+  .replace('<html lang="zh-CN">',`<html lang="zh-CN" data-public data-versions='${JSON.stringify(versions)}'>`)
+  .replace(/src="(data\/(?:catalog|overrides)\.js|assets\/atlas\.js)(?:\?v=\d+)?"/g,(_,file)=>'src="'+file+'?v='+digest(file)+'"');
 for(const [,ref] of html.matchAll(/(?:src|href)="((?:assets|data|vendor)\/[^"?]+)/g)) assert(files.includes(ref),ref);
 const dir = fs.mkdtempSync('.site-');
 for(const file of files){

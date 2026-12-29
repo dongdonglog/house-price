@@ -8,8 +8,7 @@ const {grid}=require('../regions_spatial');
 const catalog=require('./catalog');
 const month=/^\d{4}-(?:0[1-9]|1[0-2]|Q[1-4])$/;
 const day=/^\d{4}-\d\d-\d\d$/;
-function snapshot(region) {
-  const file=layerPath('markets',region);
+function snapshot(region,file=layerPath('markets',region)) {
   const lines=fs.readFileSync(file,'utf8').trimEnd().split('\n');
   const layers=['GD_PRICES','GD_RENT','GD_FANG','GD_LISTINGS'];
   assert.equal(lines.length,layers.length);
@@ -39,6 +38,7 @@ function verifyRegion(region){
   const cities=catalog.filter(c=>c.region===region);
   const stats={region,cities:cities.length,districts:0,sale:0,rent:0,both:0,historySale:0,historyRent:0,projects:0,areas:0,listings:0};
   const target=prices.meta.month;
+  assert.match(target,/^\d{4}-(0[1-9]|1[012])$/);
   assert.equal(target,rent.meta.month);
   for(const layer of [prices,rent,fang,listings]){
     assert.deepEqual(Object.keys(layer.cities).sort(),cities.map(c=>c.city).sort());
@@ -85,7 +85,10 @@ function verifyRegion(region){
     for(const r of rows) {
       const url=new URL(r.url);
       assert.equal(url.protocol,'https:');
-      if(r.source==='安居客')assert(city==='阿坝'&&url.host==='ab.zu.anjuke.com');
+      if(r.source==='安居客'){
+        assert.equal(url.host,require('./alternate').domains[city]);
+        assert.match(url.pathname,/^\/g?fangyuan\/\d+$/);
+      }
       else assert(url.host==='zu.fang.com' && url.pathname.startsWith('/'+code+'/chuzu/'));
       assert(!seen.has(r.url));
       seen.add(r.url);
@@ -112,17 +115,20 @@ function verifyRegion(region){
       if(sale&&hasRent)stats.both++;
       if(priceRow?.historical)stats.historySale++;
       if(rental?.historical)stats.historyRent++;
-      if(process.argv.includes('--gaps')&&(!sale||!hasRent)){
+      if(require.main===module&&process.argv.includes('--gaps')&&(!sale||!hasRent)){
         console.log(city,name,!sale?'缺房价':'',!hasRent?'缺租金':'');
       }
     }
   }
   return stats;
 }
-const regions=[...new Set(catalog.map(c=>c.region))];
-const results=regions.map(verifyRegion);
-const sum={region:'合计'};
-for(const key of Object.keys(results[0]).slice(1))sum[key]=results.reduce((n,x)=>n+x[key],0);
-assert.equal(sum.cities,57);
-assert.equal(sum.districts,493);
-console.table([...results,sum]);
+module.exports={snapshot,verifyRegion};
+if(require.main===module){
+  const regions=[...new Set(catalog.map(c=>c.region))];
+  const results=regions.map(verifyRegion);
+  const sum={region:'合计'};
+  for(const key of Object.keys(results[0]).slice(1))sum[key]=results.reduce((n,x)=>n+x[key],0);
+  assert.equal(sum.cities,57);
+  assert.equal(sum.districts,493);
+  console.table([...results,sum]);
+}

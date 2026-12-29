@@ -24,6 +24,7 @@ jobs:
       - run: go build -o /tmp/gdhouse ./cmd/gdhouse
       - run: node scripts/site.js
       - run: npm ci
+      - run: npm run test:refresh
       - run: npm run check:regions
       - name: Check spatial aggregates are in sync
         run: node scripts/regions_prices.js && git diff --exit-code --stat -- data/regions

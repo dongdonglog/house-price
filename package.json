@@ -25,7 +25,9 @@
     "build:site": "node scripts/site.js",
     "check:regions": "node scripts/catalog.js --check && node scripts/markets/verify.js && node scripts/regions_test.js",
     "test:regions": "node scripts/test_regions.js",
-    "test:admin": "bash admin/manage.sh test-site"
+    "test:admin": "bash admin/manage.sh test-site",
+    "refresh:preview": "node scripts/preview-refresh.js",
+    "test:refresh": "node --test scripts/refresh.test.js"
   },
   "keywords": [
     "community",

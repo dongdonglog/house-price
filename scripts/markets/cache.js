@@ -26,13 +26,16 @@ async function acquire(key,url,parse,interval=500) {
     if([401,403,429].includes(res.status)) stopped=true;
     if (!res.ok) throw Error('HTTP '+res.status);
     const raw=await res.text();
-    if (/验证中心|访问验证|验证码验证|fangue\/libs\/check|安全验证/.test(raw.slice(0,1000))) {
+    if (/^authcode\./.test(new URL(res.url).hostname) || /人机验证|authcodeForm|请输入验证码|访问过于频繁|验证中心|访问验证|验证码验证|fangue\/libs\/check|安全验证/.test(raw.slice(0,1000))) {
       stopped=true; throw Error('Access restriction');
     }
     const data=parse(raw);
     save(key,{url,at:new Date().toISOString(),data});
     return data;
   } catch(err) {
+    if(process.env.MARKET_ISSUES){
+      fs.appendFileSync(process.env.MARKET_ISSUES,JSON.stringify({key,error:err.message})+'\n');
+    }
     if(stopped) throw err;
     console.warn('Skipped',key,err.message); return [];
   }
