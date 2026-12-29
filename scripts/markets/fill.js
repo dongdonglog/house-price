@@ -7,7 +7,8 @@ const assert=require('node:assert/strict');
 const {read}=require('./cache');
 const catalog=require('./catalog');
 const {prior}=require('./history');
-const {addMissingRent}=require('./build');
+const {addMissingRent,stats}=require('./build');
+const {applyReviewed}=require('./reviewed');
 const {snapshot}=require('./verify');
 const month=process.env.MONTH;
 function fillSales(c,features,pc,fang){
@@ -43,6 +44,7 @@ function main(){
       const fc=fang.cities[c.city];
       fillSales(c,features,prices.cities[c.city],fc);
       addMissingRent(c,features,rent.cities[c.city],fc,listings.cities[c.city]);
+      applyReviewed(c,features,prices.cities[c.city],rent.cities[c.city],fc,listings.cities[c.city],stats,month);
       if(fc.listingFetchedAt>listings.meta.fetchedAt)listings.meta.fetchedAt=fc.listingFetchedAt;
     }
     const outData={GD_PRICES:prices,GD_RENT:rent,GD_FANG:fang,GD_LISTINGS:listings};

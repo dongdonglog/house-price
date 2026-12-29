@@ -168,6 +168,7 @@ function build(c,features){
     }
   }
   addMissingRent(c,features,cp,fang,rows);
+  require('./reviewed').applyReviewed(c,features,pc,cp,fang,rows,stats,month);
   return {pc,cp,fang,rows};
 }
 // District-only imports must not affect the citywide median.
@@ -229,7 +230,7 @@ function regional(region){
   const script=Object.entries(out).map(([k,v])=>'window.'+k+' = '+JSON.stringify(v)+';\n').join('');
   return {script,counts:{...counts,date:dateOf(stamp)}};
 }
-module.exports={addMissingRent};
+module.exports={addMissingRent,stats};
 if(require.main===module){
   const results=regions.map(regional);
   fs.mkdirSync(output,{recursive:true});

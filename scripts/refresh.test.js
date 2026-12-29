@@ -64,3 +64,58 @@ test('read all eight regions offline, without evaluating market scripts',()=>{
   assert.equal(Object.keys(cities).length,78);
   assert(cities['330000/丽水'].sale>0&&cities['510000/广元'].rent>0);
 });
+
+const {applyReviewed,batch,kinmen,rentalRecord,saleRecord}=require('./markets/reviewed');
+const {stats}=require('./markets/build');
+
+test('reviewed quotes preserve units, median, provenance and the observation period',()=>{
+  const quote=batch.sale.find(r=>r.name==='理县');
+  const sale=saleRecord(quote);
+  assert.equal(sale.price,4075);
+  assert.equal(sale.samples.length,2);
+  assert.match(sale.sourceLabel,/小区报价中位数/);
+  assert.throws(()=>saleRecord({...quote,month:'2026-05'}));
+  assert.throws(()=>saleRecord({...quote,samples:[quote.samples[0],quote.samples[0]]}));
+  assert.throws(()=>saleRecord({...quote,url:'https://anjuke.com.example.org/'}));
+  const pair=kinmen();
+  assert.equal(pair.sale.price,13683);
+  assert.equal(pair.rent.unitPrice,23.5);
+  assert(pair.sale.historical&&pair.rent.historical);
+  assert.equal(pair.rent.month,'2026-10');
+});
+
+test('two listings on one page remain separate and the low rent exception is local',()=>{
+  const records=batch.rent.filter(x=>x.name==='宝兴县');
+  const [a,b]=records.map(rentalRecord);
+  assert.equal(a.url,b.url);
+  assert.notEqual(a.id,b.id);
+  assert.equal(stats([a,b]).sqm,6.9);
+  assert.throws(()=>rentalRecord({...records[0],city:'凉山'}));
+  assert.throws(()=>rentalRecord({...records[0],name:'汉源县'}));
+  assert.throws(()=>rentalRecord({...records[0],area:0}));
+  assert.throws(()=>rentalRecord({...records[0],updated:'2026-12-31'}));
+});
+
+test('reviewed samples fill only local gaps, once, without affecting citywide statistics',()=>{
+  const prices={districts:[]},cp={districtsByName:{}},rows=[];
+  const fang={districts:[],rent:{districtByName:{},districtByCode:{},rawListings:0,city:{sqm:22}}};
+  const apply=(city,names,month=batch.target)=>applyReviewed({city},names.map(name=>({properties:{name}})),prices,cp,fang,rows,stats,month);
+  apply('雅安',['宝兴县'],'2026-12');
+  apply('成都',['宝兴县']);
+  apply('甘孜',['新龙县','得荣县']);
+  assert.equal(fang.references.length,2);
+  assert.equal(prices.districts.length,0);
+  assert.equal(rows.length,0);
+  apply('雅安',['宝兴县']);
+  apply('雅安',['宝兴县']);
+  assert.equal(prices.districts.length,1);
+  assert.equal(rows.length,2);
+  assert.equal(fang.rent.city.sqm,22);
+  assert.equal(fang.rent.districtByName.宝兴县.samples,2);
+  fang.districts.push({geoName:'理县',code:'d',price:8000});
+  fang.rent.districtByCode.d={samples:2,sqm:25};
+  apply('阿坝',['理县']);
+  assert.equal(prices.districts.length,1);
+  assert.equal(rows.length,2);
+  assert.equal(fang.rent.districtByCode.d.sqm,25);
+});

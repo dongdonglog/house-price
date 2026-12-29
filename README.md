@@ -14,7 +14,7 @@
 
 [广东](https://dongdonglog.github.io/house-price/?region=440000)　·　[北京](https://dongdonglog.github.io/house-price/?region=110000)　·　[上海](https://dongdonglog.github.io/house-price/?region=310000)　·　[浙江](https://dongdonglog.github.io/house-price/?region=330000)　·　[福建](https://dongdonglog.github.io/house-price/?region=350000)　·　[长沙](https://dongdonglog.github.io/house-price/?region=430100)　·　[江苏](https://dongdonglog.github.io/house-price/?region=320000)　·　[四川](https://dongdonglog.github.io/house-price/?region=510000)
 
-**78 个市州 · 70,500 个小区点位 · 16,116 条整租挂牌 · 4,488 个街镇边界**
+**78 个市州 · 70,500 个小区点位 · 16,233 条整租挂牌 · 4,488 个街镇边界**
 
 | 想查什么 | 可以这样试 |
 | --- | --- |
@@ -40,7 +40,7 @@
 
 - **看样本**　地图和排行保留缺价区域。详情中的全市参考、区县参考和历史月份会单独标出。仅一套整租样本时不按其他面积推算月租。
 - **看范围**　街镇和社区按同区样本点与非官方边界近似匹配。缺边界时使用有依据的地名点或名录。村巷附近楼盘的价格不能代表整条巷子或村内自建房。
-- **看覆盖**　广东以外的七个地区共 493 个区县，442 个有本地售价，408 个有租金或整租挂牌，400 个两者兼有。其中 19 个区县的售价为历史样本，29 个区县的租金只来自一条整租挂牌。详见[分地区行情表](docs/markets.md)、[街镇和村巷覆盖表](docs/regions.md)与[广东数据指南](docs/data.md)。
+- **看覆盖**　广东以外的七个地区共 493 个区县，486 个有本地售价参考，463 个有单位面积租金，462 个两者兼有。26 个区县的售价为历史参考，59 个区县的租金只来自一套整租挂牌。小区报价、商圈价与单套挂牌仅反映局部样本。详见[缺口和补充来源](docs/market-gaps.md)、[分地区行情表](docs/markets.md)、[街镇和村巷覆盖表](docs/regions.md)与[广东数据指南](docs/data.md)。
 
 ## 本地运行
 

@@ -311,6 +311,7 @@
         if (hit) { cp = hit; break; }
       }
       e.cpRent = cp;
+      e.extra = fad.references?.find(row=>row.name===e.geoName);
     }
 
     // 4) Fang commerce markers with rent references
@@ -638,7 +639,8 @@
       sqm: Number(row.unitPrice), total: null, historical:row.historical, fromMonth:row.fromMonth,
       samples: row.priceCount != null ? row.priceCount : null,
       samplesLabel: '条样本', kind: 'creprice', month: row.month || '',
-      note: note || '中国房价行情租金（元/月/㎡）', fallback: !!fallback,
+      reference: row.source==='reviewed'?row:null,
+      note: row.sourceLabel || note || '中国房价行情租金（元/月/㎡）', fallback: !!fallback,
     };
   }
   function rentForCity(city) {
@@ -1704,6 +1706,9 @@
     if (d.priceSource==='review' || !d.price) return '';
     if (d.priceSource==='fang') return d.fang?.asOf ? ' · 采集于 '+d.fang.asOf : '';
     const row=d.creprice;
+    if(row?.samples&&row.method!=='resale'&&d.priceSource==='reviewed'){
+      return ' · '+(row.historical?'历史 ':'')+(['new','street'].includes(row.method)?'':'索引约 ')+row.month;
+    }
     return row?.month ? ' · '+(row.historical?'历史 ':'')+(row.fromMonth?row.fromMonth+' 至 ':'')+row.month : '';
   }
   function describeDistrictMerged(c, d, fallbackName) {
@@ -1714,7 +1719,7 @@
         note: '暂无公开均价样本',
       };
     }
-    const description = d.priceSource==='review' ? '审核修正' : d.priceSource==='gotohui' ? '聚汇数据二手房均价' : d.fangPrice != null ? '房天下区县参考均价'
+    const description = d.priceSource==='reviewed' ? d.creprice.sourceLabel : d.priceSource==='review' ? '审核修正' : d.priceSource==='gotohui' ? '聚汇数据二手房均价' : d.fangPrice != null ? '房天下区县参考均价'
       : (d.crepricePrice != null ? '中国房价行情区县样本' : '暂无公开均价样本');
     return {
       kind: 'district', name: d.name, sub: c.short + (d.geoName ? '' : ' · 片区'),
@@ -1999,7 +2004,7 @@
     if (rent.sqm != null) {
       value = `${fmtSqm(rent.sqm)}<small>元/月/㎡</small>`;
       const bits = [];
-      if (rent.kind === 'creprice') bits.push('中国房价行情');
+      if (rent.kind === 'creprice') bits.push(rent.reference?'实价登记':'中国房价行情');
       if (rent.month) bits.push((rent.historical?'历史 · ':'')+esc(rent.fromMonth?rent.fromMonth+' 至 '+rent.month:rent.month));
       if (rent.asOf) bits.push(esc((rent.source||'')+' 采集于 '+rent.asOf));
       if (rent.total != null) bits.push(`${rent.samples === 1 && !rent.totalBasis ? "挂牌月租" : "中位月租"} <strong>${fmtPrice(rent.total)}</strong> 元/月${rent.totalBasis ? "（"+rent.totalBasis+"）" : ""}`);
@@ -2144,7 +2149,7 @@
     const cs = commercesInDistrict(c, d);
     const fs = fangCommunitiesInDistrict(c, d);
     const sts = streetsInDistrict(c, d);
-    const priceSrc = d.priceSource==='gotohui' ? '聚汇数据二手房均价' : d.correction?.sale ? '审核修正' : d.fangPrice != null ? '房天下参考均价'
+    const priceSrc = d.priceSource==='reviewed' ? d.creprice.sourceLabel : d.priceSource==='gotohui' ? '聚汇数据二手房均价' : d.correction?.sale ? '审核修正' : d.fangPrice != null ? '房天下参考均价'
       : (d.crepricePrice != null ? '中国房价行情区县样本' : (d.price != null ? '参考均价' : '暂无公开均价'));
     const more = [];
     if (!d.isFeature && !c.directTownCity) more.push('此片区缺少独立行政边界，地图显示所在城市供对照');
@@ -2155,6 +2160,9 @@
     return {
       eyebrow: d.geoName ? '当前区县' : '当前片区', title: d.name,
       sub: c.short + (d.geoName ? '' : ' · 片区') + ' · ' + priceSrc + districtTime(d),
+      quote:d.priceSource==='reviewed'?d.creprice:null,
+      observations:d.rent?.reviewed&&!d.correction?.rent?listingsInDistrict(c,d).filter(r=>r.reviewed):[],
+      extra:d.extra,
       price: d.price, mom: d.mom, yoy: d.yoy, clear: false,
       rent,
       note: `${more.length ? more.join('；') + '。' : '该区暂无商圈/街区样本。'}`,
@@ -2192,7 +2200,33 @@
     return html;
   }
 
+  function reviewedSources(s) {
+    const quote=s.quote, rents=s.observations||[];
+    const external=(href,label)=>'<a class="sample-link" href="'+esc(href)+'" target="_blank" rel="noopener noreferrer">'+esc(label)+' ↗</a>';
+    const lines=[];
+    if(quote){
+      lines.push(external(quote.sourceUrl,quote.sourceLabel));
+      for(const [label,price] of quote.samples||[]) lines.push(esc(label)+' · '+fmtPrice(price)+' 元/㎡');
+      if(quote.conversion) {
+        lines.push(esc(quote.original)+' · '+(s.rent?.reference?external(s.rent.reference.sourceUrl,s.rent.reference.original):''));
+        lines.push(esc(quote.conversion)+' · '+external(quote.fxUrl,'汇率'));
+      }
+    }
+    for(const r of rents){
+      const when=r.updated?'房源更新 '+r.updated:'索引收录约 '+r.observed;
+      lines.push(external(r.url,r.source+(r.listingPage?'列表':'房源'))+' · '+esc(when)+'<br>'+esc(r.title));
+    }
+    const extra=s.extra;
+    const extraLine=extra?'<p class="summary-note">'+external(extra.url,extra.label)+' · '+esc(extra.month)+'<br>'+
+      fmtPrice(extra.amount)+' 元'+(extra.kind==='rent'?' / 年，折合约 '+fmtPrice(extra.amount/12)+' 元/月，未披露面积。':
+        ' / '+extra.area+' ㎡，折合约 '+fmtPrice(extra.amount/extra.area)+' 元/㎡，仅供个案参考。')+'</p>':'';
+    if(!lines.length)return extraLine;
+    return extraLine+'<details class="area-estimate"><summary>查看来源和样本</summary>'+
+      lines.map(x=>'<p class="summary-note">'+x+'</p>').join('')+'</details>';
+  }
+
   function estimateHtml(s) {
+    if(s.quote?.samples?.length===1&&!['street','new'].includes(s.quote.method))s={...s,price:null};
     const sqm = s.rent?.samples === 1 ? null : s.rent?.sqm;
     if (s.showRent === false || !(s.price > 0 || sqm > 0)) return '';
     const buy = area => s.price > 0 ? Number((s.price * area / 10000).toFixed(1)) + ' 万' : '—';
@@ -2285,6 +2319,7 @@
       ${chips.length ? `<div class="summary-chips">${chips.join('')}</div>` : ''}
       ${s.showRent === false ? '' : rentBlockHtml(s.rent)}
       ${next ? '<button class="street-drill" data-action="drill">' + next.label + ' →</button>' : state.selectedStreet && state.activeTab === "streets" ? "<p>该街道暂无下一级数据</p>" : ""}
+      ${reviewedSources(s)}
       ${estimateHtml(s)}
       ${!s.clear && state.district ? credit(state.district.correction) : ""}
       <p class="summary-note">${esc(s.note)}</p>
@@ -2363,9 +2398,16 @@
     const entries=city ? city.districts.filter(d=>atlas.code==='440000'||d.isFeature!==zones) : cityList;
     const rows=entries.map(item=>{
       const rent=city?rentForDistrict(city,item):rentForCity(item);
+      const quote=city&&item.priceSource==='reviewed'?item.creprice:null;
+      const sampleType=quote&&({
+        community:quote.samples?.length+'个小区',asking:quote.samples?.length+'套挂牌',
+        new:'新房',street:'商圈',registered:'成交中位数'
+      })[quote.method];
       return {
         name:city?item.name:item.short,
         sale:city?item.price:item.saleAvg,
+        sampleType,
+        singleRent:city&&!rent?.fallback&&rent?.samples===1&&rent.kind==='listing',
         historicalSale:city && !item.correction?.sale && item.priceSource!=='fang' && item.creprice?.historical ? item.creprice.month : '',
         historicalRent:!rent?.fallback && rent?.historical ? rent.month : '',
         rent:rent?.fallback?null:rent?.sqm,
@@ -2380,15 +2422,16 @@
       <button id="rankOrder">${icons[ascending?'arrow-up-narrow-wide':'arrow-down-wide-narrow']}${metric==='sale'?'房价':'租金'}${ascending?'从低到高':'从高到低'}</button></div>
       <div class="rank-columns"><span>${showCity?'城市':'区县 / 片区'}</span>${column('sale','房价','元/㎡')}${column('rent','租金','元/月/㎡')}</div>`;
     const max=Math.max(1,...rows.map(x=>x[metric]||0));
-    const period=month=>month ? '<small class="history">历史 '+esc(month)+'</small>' : '';
-    listBody.innerHTML=rows.map(({name,sale,rent,historicalSale,historicalRent},i)=>{
+    const note=(month,basis)=>[basis,month&&'历史 '+month].filter(Boolean)
+      .map(text=>'<small class="history">'+esc(text)+'</small>').join('');
+    listBody.innerHTML=rows.map(({name,sale,rent,historicalSale,historicalRent,sampleType,singleRent},i)=>{
       const value=metric==='sale'?sale:rent;
       const rank=value==null?'–':String(i+1).padStart(2,'0');
       return `<button class="list-row ranked" data-action="${city?'district':'city'}" data-${city?'name':'city'}="${esc(name)}">
         <span class="list-row-rank">${rank}</span>
         <span class="list-row-name">${esc(name)}</span>
-        <span class="list-row-price">${fmtPrice(sale)}${period(historicalSale)}</span>
-        <span class="rank-rent">${fmtSqm(rent)}${period(historicalRent)}</span>
+        <span class="list-row-price">${fmtPrice(sale)}${note(historicalSale,sampleType)}</span>
+        <span class="rank-rent">${fmtSqm(rent)}${note(historicalRent,singleRent&&'1套挂牌')}</span>
         <span class="rank-meter"><i style="width:${100*(value||0)/max}%"></i></span>
       </button>`;
     }).join('');
@@ -2574,7 +2617,7 @@
       }
       const maxSqm = Math.max(...ls.map((x) => x.sqm || 0), 1);
       listBody.innerHTML = ls.map((x, i) => {
-        const bits = ['整租', x.rooms, x.area != null ? Number(x.area).toFixed(1) + '㎡' : '', x.commerce].filter(Boolean).join(' · ');
+        const bits = ['整租', x.reviewed?(x.updated?'更新 '+x.updated:'索引约 '+x.observed):'', x.rooms, x.area != null ? Number(x.area).toFixed(1) + '㎡' : '', x.commerce, x.listingPage?'来源列表 ↗':''].filter(Boolean).join(' · ');
         const width = Math.max(4, Math.min(100, ((x.sqm || 0) / maxSqm) * 100));
         return `<button type="button" class="list-row listing-row" data-action="listing" data-listing-id="${esc(x.id)}">
           <span class="list-row-rank">${String(i + 1).padStart(2, '0')}</span>
@@ -2835,7 +2878,7 @@
       searchIndex.push({
         type: 'district', tag: c.directTownCity ? '片区' : (d.geoName ? '区县' : '片区'),
         title: d.name, sub: `${c.short} · ${c.directTownCity ? '片区' : (d.geoName ? '区县' : '片区')}`,
-        price: d.price, city: c.short, name: d.name, period:d.priceSource==='gotohui' && d.creprice?.historical ? d.creprice.month : '',
+        price: d.price, city: c.short, name: d.name, period:d.priceSource!=='review' && d.creprice?.historical ? d.creprice.month : '',
       });
     });
     if (c.streetsByDistrict) {
@@ -3071,7 +3114,7 @@
         ${provinceStats.commerces} 个商圈 · ${fmtPrice(provinceStats.fangCommunities)} 个小区点位 · ${fmtPrice(listings)} 条整租挂牌<br>
         ${subTotal} 个 OSM 社区/村边界 · ${fmtPrice(laneCount)} 条巷道路段。最近抓取挂牌 ${esc(capture)}。</div>
       <h3>怎么看价格</h3>
-      <p>省级房价按有报价的区县和片区简单平均，租金取城市单价中位数。城市卡片注明具体统计依据。区县房价优先取房天下参考价，缺失时采用中国房价行情或聚汇数据。租金以元/月/㎡为单位。挂牌可能重复、已过期或样本不足，不等于实际成交价。</p>
+      <p>省级房价按有报价的区县和片区简单平均，租金取城市单价中位数。城市卡片注明具体统计依据。区县售价先查房天下、中国房价行情和聚汇数据。缺价时补充鸥维、安居客、58 爱房等本地参考，具体类型和数量见区县详情。租金以元/月/㎡为单位。挂牌可能重复、已过期或样本不足，不等于实际成交价。</p>
       <p>标有“历史”的区县采用所示月份或季度的旧样本。地图和排行只比较当前层级的单价。灰色表示缺少样本，浅蓝色表示缺少下一级边界。详情卡的上级参考会单独标注。单条整租不换算其他面积。房价地图供学习和研究使用。</p>
       <p>村巷的附近小区参考取同市 2 公里以内，距离按地名点或路段代表点估算。街镇、社区按样本点近似归属，附近楼盘价格不能代表村内自建房。地图为非官方边界，有简化、偏移或缺失。${localCount?'本机含 '+localCount+' 个历史村界合并的补充街镇。':''}</p>
       <h3>数据来源</h3>

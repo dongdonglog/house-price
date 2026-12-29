@@ -19,7 +19,7 @@ const files = [
 // Pin each lazy-loaded data file to its contents. A new rent snapshot
 // should not invalidate the much larger, unchanged boundary layers.
 const digest=file=>createHash('sha256').update(fs.readFileSync(file)).digest('hex').slice(0,12);
-const versions=Object.fromEntries(files.filter(f=>f.startsWith('data/')&&f.endsWith('.js'))
+const versions=Object.fromEntries(files.filter(f=>f.endsWith('.js')&&(f.startsWith('data/')||f.startsWith('assets/')))
   .map(f=>[f.slice(0,-3),digest(f)]));
 const html=fs.readFileSync('index.html','utf8')
   .replace('<html lang="zh-CN">',`<html lang="zh-CN" data-public data-versions='${JSON.stringify(versions)}'>`)

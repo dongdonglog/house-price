@@ -5,6 +5,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const {layerPath}=require('./paths');
 const {grid}=require('../regions_spatial');
+const {batch,context,rentalRecord,saleRecord,kinmen}=require('./reviewed');
 const catalog=require('./catalog');
 const month=/^\d{4}-(?:0[1-9]|1[0-2]|Q[1-4])$/;
 const day=/^\d{4}-\d\d-\d\d$/;
@@ -21,7 +22,15 @@ function snapshot(region,file=layerPath('markets',region)) {
 function positive(x,label){
   assert(Number.isFinite(x)&&x>0,label+' is absent or nonpositive');
 }
-function verifyPeriod(row,target){
+function verifyPeriod(row,target,city){
+  if(row.source==='reviewed'){
+    assert.equal(target,batch.target);
+    const name=row.name||row.distName;
+    const expected=city==='泉州'&&name==='金门县'?kinmen()[row.name?'sale':'rent']:
+      saleRecord(batch.sale.find(r=>r.city===city&&r.name===name));
+    assert.deepEqual(row,expected);
+    return;
+  }
   assert.match(row.month,month);
   if(row.historical){
     const end=row.month.replace(/Q(\d)/,(_,n)=>String(Number(n)*3).padStart(2,'0'));
@@ -57,11 +66,11 @@ function verifyRegion(region){
     verifyPeriod(rc.city,target);
     for(const row of [...pc.districts,...pc.towns,...pc.communities]){
       positive(row.price,city+' '+row.name);
-      verifyPeriod(row,target);
+      verifyPeriod(row,target,city);
     }
     for(const row of Object.values(rc.districtsByName)){
       positive(row.unitPrice,city+' '+row.distName);
-      verifyPeriod(row,target);
+      verifyPeriod(row,target,city);
     }
     const features=geo.cities[adcode].features;
     const locate=grid(features);
@@ -81,24 +90,43 @@ function verifyRegion(region){
       else assert.equal(locate([z.lng,z.lat])?.name,z.districtGeoName);
       assert.match(z.asOf,day);
     }
+    if(fc.references){
+      assert.equal(target,batch.target);
+      assert.deepEqual(fc.references,context.filter(r=>r.city===city));
+    }
+    const checked=batch.rent.filter(r=>r.city===city).map(rentalRecord);
     const seen=new Set();
     for(const r of rows) {
       const url=new URL(r.url);
       assert.equal(url.protocol,'https:');
-      if(r.source==='安居客'){
+      if(r.reviewed){
+        assert.equal(target,batch.target);
+        const expected=checked.find(x=>x.id===r.id);
+        assert(expected&&features.some(f=>f.properties.name===r.district));
+        assert.deepEqual(r,JSON.parse(JSON.stringify(expected)));
+      }else if(r.source==='安居客'){
         assert.equal(url.host,require('./alternate').domains[city]);
         assert.match(url.pathname,/^\/g?fangyuan\/\d+$/);
       }
       else assert(url.host==='zu.fang.com' && url.pathname.startsWith('/'+code+'/chuzu/'));
-      assert(!seen.has(r.url));
-      seen.add(r.url);
+      const key=r.reviewed&&r.listingPage?r.id:r.url;
+      assert(!seen.has(key));
+      seen.add(key);
       assert.equal(r.mode,'整租');
-      assert(r.area>=10&&r.area<=600&&r.price>=500&&r.price<=150000);
+      assert(r.area>=10&&r.area<=600&&r.price>=(r.reviewed?400:500)&&r.price<=150000);
       assert.equal(Number((r.price/r.area).toFixed(1)),r.sqm);
       assert.match(r.asOf,day);
       assert(!/[<>]|1[3-9]\d{9}/.test(r.title),'Check rental title');
     }
     assert.equal(fc.rent.filteredListings,rows.length);
+    for(const [name,summary] of Object.entries(fc.rent.districtByName)){
+      const local=rows.filter(r=>r.reviewed&&r.district===name);
+      if(!local.length&&!summary?.reviewed)continue;
+      assert(local.length&&summary.reviewed);
+      assert.equal(local.length,checked.filter(r=>r.district===name).length);
+      assert.deepEqual(summary,{...require('./build').stats(local),reviewed:true});
+    }
+    for(const r of rows.filter(r=>r.reviewed))assert(fc.rent.districtByName[r.district]?.reviewed);
     stats.projects+=projects.size;
     stats.areas+=zones.size;
     stats.listings+=rows.length;
