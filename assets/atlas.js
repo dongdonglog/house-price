@@ -34,9 +34,10 @@
     indicator.innerHTML='<span>地图加载失败，请检查网络。</span><button type="button">重试</button>';
     indicator.querySelector('button').onclick=()=>location.reload();
   };
+  const versions=JSON.parse(document.documentElement.dataset.versions||'{}');
   const load = file=>new Promise((resolve,reject)=>{
     const s=document.createElement('script');
-    s.src=file+'.js?v=200';
+    s.src=file+'.js?v='+(versions[file]||'200');
     s.onload=resolve;
     s.onerror=reject;
     document.head.appendChild(s);
